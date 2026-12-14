@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Flame, ListChecks, MoreVertical, Plus, Target, Trash2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  ListChecks,
+  MoreVertical,
+  Plus,
+  Target,
+  Trash2,
+} from "lucide-react";
 import { addDays, format, startOfWeek } from "date-fns";
 import { ru } from "date-fns/locale";
 import { HabitCheckinButton } from "../components/habits/HabitCheckinButton";
@@ -7,6 +16,7 @@ import { HabitModal } from "../components/habits/HabitModal";
 import { HabitTodayItem } from "../components/habits/HabitTodayItem";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
 import { plural } from "../lib/format";
@@ -27,6 +37,8 @@ export function HabitsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [menuId, setMenuId] = useState<string | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const pendingHabit = habits.find((h) => h.id === pendingId);
 
   useEffect(() => {
     if (!menuId) return;
@@ -42,15 +54,21 @@ export function HabitsPage() {
     };
   }, [menuId]);
 
+  const [weekOffset, setWeekOffset] = useState(0);
+
   const today = new Date();
   const todayKey = format(today, DAY_FORMAT);
-  const weekStart = startOfWeek(today, { weekStartsOn: 1 });
+  const currentWeekStart = startOfWeek(today, { weekStartsOn: 1 });
+  const currentWeekStartKey = format(currentWeekStart, DAY_FORMAT);
+  const currentWeekEndKey = format(addDays(currentWeekStart, 6), DAY_FORMAT);
+  const weekStart = addDays(currentWeekStart, weekOffset * 7);
   const weekStartKey = format(weekStart, DAY_FORMAT);
   const weekEndKey = format(addDays(weekStart, 6), DAY_FORMAT);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   const weekCountOf = (checkins: string[]) =>
-    checkins.filter((d) => d >= weekStartKey && d <= weekEndKey).length;
+    checkins.filter((d) => d >= currentWeekStartKey && d <= currentWeekEndKey)
+      .length;
 
   const weekPercent = useAppSelector((s) =>
     selectWeekProgress(s, weekStartKey, weekEndKey)
@@ -70,10 +88,31 @@ export function HabitsPage() {
           </>
         }
         actions={
-          <Button onClick={() => setModalOpen(true)}>
-            <Plus size={16} />
-            Привычка
-          </Button>
+          <>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Предыдущая неделя"
+                onClick={() => setWeekOffset((value) => value - 1)}
+                className="flex h-8 w-8 items-center justify-center rounded-btn text-muted transition-colors hover:bg-bg hover:text-ink"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label="Следующая неделя"
+                disabled={weekOffset >= 0}
+                onClick={() => setWeekOffset((value) => value + 1)}
+                className="flex h-8 w-8 items-center justify-center rounded-btn text-muted transition-colors hover:bg-bg hover:text-ink disabled:pointer-events-none disabled:opacity-50"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+            <Button onClick={() => setModalOpen(true)}>
+              <Plus size={16} />
+              Привычка
+            </Button>
+          </>
         }
       />
 
@@ -127,7 +166,7 @@ export function HabitsPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                dispatch(removeHabit(habit.id));
+                                setPendingId(habit.id);
                                 setMenuId(null);
                               }}
                               className="flex w-full items-center gap-2 rounded-[8px] px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/10"
@@ -250,6 +289,15 @@ export function HabitsPage() {
       </Card>
 
       {modalOpen && <HabitModal onClose={() => setModalOpen(false)} />}
+
+      {pendingHabit && (
+        <ConfirmDialog
+          title="Удалить привычку?"
+          description={`Привычка «${pendingHabit.name}» и все её чек-ины будут удалены безвозвратно.`}
+          onConfirm={() => dispatch(removeHabit(pendingHabit.id))}
+          onClose={() => setPendingId(null)}
+        />
+      )}
     </div>
   );
 }

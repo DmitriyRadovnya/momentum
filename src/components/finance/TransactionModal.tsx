@@ -12,12 +12,13 @@ const DAY_FORMAT = "yyyy-MM-dd";
 
 type TransactionModalProps = {
   onClose: () => void;
+  initialType?: Transaction["type"];
 };
 
-export function TransactionModal({ onClose }: TransactionModalProps) {
+export function TransactionModal({ onClose, initialType }: TransactionModalProps) {
   const dispatch = useAppDispatch();
 
-  const [type, setType] = useState<Transaction["type"]>("expense");
+  const [type, setType] = useState<Transaction["type"]>(initialType ?? "expense");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("Продукты");
   const [date, setDate] = useState(() => format(new Date(), DAY_FORMAT));

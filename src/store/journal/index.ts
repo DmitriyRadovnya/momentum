@@ -1,3 +1,8 @@
-export { journalReducer, addJournalEntry } from "./journalSlice";
+export {
+  journalReducer,
+  addJournalEntry,
+  updateJournalEntry,
+  removeJournalEntry,
+} from "./journalSlice";
 export type { JournalEntry } from "./journalSlice";
 export * from "./selectors";

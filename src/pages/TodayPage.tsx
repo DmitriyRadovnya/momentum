@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen,
@@ -26,8 +27,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { TransactionModal } from "../components/finance/TransactionModal";
+import { HabitModal } from "../components/habits/HabitModal";
 import { HabitTodayItem } from "../components/habits/HabitTodayItem";
 import { EntryCard } from "../components/journal/EntryCard";
+import { JournalEntryModal } from "../components/journal/JournalEntryModal";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -56,8 +60,11 @@ import { money, moneySigned, plural } from "../lib/format";
 
 const DAY_FORMAT = "yyyy-MM-dd";
 
+type QuickModal = "expense" | "income" | "entry" | "habit";
+
 export function TodayPage() {
   const dispatch = useAppDispatch();
+  const [quickModal, setQuickModal] = useState<QuickModal | null>(null);
 
   const today = new Date();
   const todayKey = format(today, DAY_FORMAT);
@@ -151,7 +158,11 @@ export function TodayPage() {
           title="Привычки на сегодня"
           className="lg:col-span-2"
           action={
-            <Button variant="secondary" className="h-9 px-3">
+            <Button
+              variant="secondary"
+              className="h-9 px-3"
+              onClick={() => setQuickModal("habit")}
+            >
               <Plus size={16} />
               Привычка
             </Button>
@@ -191,6 +202,7 @@ export function TodayPage() {
           <div className="flex flex-col gap-3">
             <button
               type="button"
+              onClick={() => setQuickModal("expense")}
               className="flex h-12 w-full items-center gap-3 rounded-btn bg-danger/10 px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger/20"
             >
               <Minus size={18} />
@@ -198,6 +210,7 @@ export function TodayPage() {
             </button>
             <button
               type="button"
+              onClick={() => setQuickModal("income")}
               className="flex h-12 w-full items-center gap-3 rounded-btn bg-success/10 px-4 text-sm font-semibold text-success transition-colors hover:bg-success/20"
             >
               <Plus size={18} />
@@ -205,6 +218,7 @@ export function TodayPage() {
             </button>
             <button
               type="button"
+              onClick={() => setQuickModal("entry")}
               className="flex h-12 w-full items-center gap-3 rounded-btn bg-primary/10 px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/20"
             >
               <PenLine size={18} />
@@ -264,6 +278,25 @@ export function TodayPage() {
           )}
         </Card>
       </div>
+
+      {quickModal === "expense" && (
+        <TransactionModal
+          initialType="expense"
+          onClose={() => setQuickModal(null)}
+        />
+      )}
+      {quickModal === "income" && (
+        <TransactionModal
+          initialType="income"
+          onClose={() => setQuickModal(null)}
+        />
+      )}
+      {quickModal === "entry" && (
+        <JournalEntryModal onClose={() => setQuickModal(null)} />
+      )}
+      {quickModal === "habit" && (
+        <HabitModal onClose={() => setQuickModal(null)} />
+      )}
     </div>
   );
 }

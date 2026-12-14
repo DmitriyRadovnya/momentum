@@ -1,9 +1,12 @@
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, BookOpen, Pencil, Trash2 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { TagList } from "../components/journal/EntryCard";
+import { JournalEntryModal } from "../components/journal/JournalEntryModal";
 import { Card } from "../components/ui/Card";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import {
   KIND_LABEL,
@@ -11,12 +14,16 @@ import {
   MOOD_LABEL,
   MOOD_TEXT_CLASS,
 } from "../lib/journal";
-import { useAppSelector } from "../store/hooks";
-import { selectEntryById } from "../store/journal";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { removeJournalEntry, selectEntryById } from "../store/journal";
 
 export function JournalEntryPage() {
   const { id } = useParams<{ id: string }>();
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const entry = useAppSelector((s) => selectEntryById(s, id));
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   if (!entry) {
     return (
@@ -48,7 +55,28 @@ export function JournalEntryPage() {
         <ArrowLeft size={16} />
         К дневнику
       </Link>
-      <Card>
+      <Card
+        action={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Редактировать запись"
+              onClick={() => setEditOpen(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-btn text-muted transition-colors hover:bg-bg hover:text-ink"
+            >
+              <Pencil size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Удалить запись"
+              onClick={() => setDeleteOpen(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-btn text-muted transition-colors hover:bg-bg hover:text-danger"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        }
+      >
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
             <span>
@@ -76,6 +104,21 @@ export function JournalEntryPage() {
           <TagList tags={entry.tags} />
         </div>
       </Card>
+
+      {editOpen && (
+        <JournalEntryModal entry={entry} onClose={() => setEditOpen(false)} />
+      )}
+      {deleteOpen && (
+        <ConfirmDialog
+          title="Удалить запись?"
+          description={`Запись «${entry.title}» будет удалена безвозвратно.`}
+          onConfirm={() => {
+            dispatch(removeJournalEntry(entry.id));
+            navigate("/journal");
+          }}
+          onClose={() => setDeleteOpen(false)}
+        />
+      )}
     </div>
   );
 }

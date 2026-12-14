@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   PieChart as PieChartIcon,
   Plus,
   Receipt,
@@ -8,6 +10,8 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  addMonths,
+  addYears,
   eachDayOfInterval,
   endOfMonth,
   endOfYear,
@@ -61,17 +65,19 @@ export function FinancePage() {
   const dispatch = useAppDispatch();
 
   const [period, setPeriod] = useState<"month" | "year">("month");
+  const [offset, setOffset] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   const now = new Date();
+  const base = period === "month" ? addMonths(now, offset) : addYears(now, offset);
   const rangeStart = format(
-    period === "month" ? startOfMonth(now) : startOfYear(now),
+    period === "month" ? startOfMonth(base) : startOfYear(base),
     DAY_FORMAT
   );
   const rangeEnd = format(
-    period === "month" ? endOfMonth(now) : endOfYear(now),
+    period === "month" ? endOfMonth(base) : endOfYear(base),
     DAY_FORMAT
   );
   const periodTransactions = useAppSelector((s) =>
@@ -83,15 +89,15 @@ export function FinancePage() {
 
   const periodLabel =
     period === "month"
-      ? format(now, "LLLL yyyy", { locale: ru })
-      : `${format(now, "yyyy")} год`;
+      ? format(base, "LLLL yyyy", { locale: ru })
+      : `${format(base, "yyyy")} год`;
   const periodTitle = periodLabel.charAt(0).toUpperCase() + periodLabel.slice(1);
 
   const chartData =
     period === "month"
       ? eachDayOfInterval({
-          start: startOfMonth(now),
-          end: endOfMonth(now),
+          start: startOfMonth(base),
+          end: endOfMonth(base),
         }).map((date) => {
           const key = format(date, DAY_FORMAT);
           const dayList = periodTransactions.filter((t) => t.date === key);
@@ -102,7 +108,7 @@ export function FinancePage() {
           };
         })
       : Array.from({ length: 12 }, (_, month) => {
-          const monthDate = new Date(now.getFullYear(), month, 1);
+          const monthDate = new Date(base.getFullYear(), month, 1);
           const prefix = format(monthDate, "yyyy-MM");
           const monthList = periodTransactions.filter((t) =>
             t.date.startsWith(prefix)
@@ -143,13 +149,34 @@ export function FinancePage() {
         subtitle={periodTitle}
         actions={
           <>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={period === "month" ? "Предыдущий месяц" : "Предыдущий год"}
+                onClick={() => setOffset((value) => value - 1)}
+                className="flex h-8 w-8 items-center justify-center rounded-btn text-muted transition-colors hover:bg-bg hover:text-ink"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label={period === "month" ? "Следующий месяц" : "Следующий год"}
+                onClick={() => setOffset((value) => value + 1)}
+                className="flex h-8 w-8 items-center justify-center rounded-btn text-muted transition-colors hover:bg-bg hover:text-ink"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
             <SegmentedTabs
               options={[
                 { value: "month", label: "Месяц" },
                 { value: "year", label: "Год" },
               ]}
               value={period}
-              onChange={setPeriod}
+              onChange={(value) => {
+                setPeriod(value);
+                setOffset(0);
+              }}
             />
             <Button onClick={() => setModalOpen(true)}>
               <Plus size={16} />

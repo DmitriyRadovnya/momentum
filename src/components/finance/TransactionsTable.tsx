@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { getCategory, type Category } from "../../lib/categories";
 import { moneySigned } from "../../lib/format";
 import type { Transaction } from "../../store/finance";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 
 function CategoryBadge({ category }: { category: Category }) {
   const Icon = category.icon;
@@ -59,6 +61,9 @@ export function TransactionsTable({
   transactions,
   onRemove,
 }: TransactionsTableProps) {
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const pending = transactions.find((t) => t.id === pendingId);
+
   return (
     <>
       <table className="hidden w-full text-sm lg:table">
@@ -104,7 +109,7 @@ export function TransactionsTable({
                   <SignedAmount transaction={t} />
                 </td>
                 <td className="py-3 pl-2 text-right">
-                  <RemoveButton onClick={() => onRemove(t.id)} />
+                  <RemoveButton onClick={() => setPendingId(t.id)} />
                 </td>
               </tr>
             );
@@ -128,11 +133,22 @@ export function TransactionsTable({
                 </p>
               </div>
               <SignedAmount transaction={t} className="text-sm" />
-              <RemoveButton onClick={() => onRemove(t.id)} />
+              <RemoveButton onClick={() => setPendingId(t.id)} />
             </li>
           );
         })}
       </ul>
+
+      {pending && (
+        <ConfirmDialog
+          title="Удалить транзакцию?"
+          description={`«${pending.note || pending.category}» (${moneySigned(
+            pending.type === "income" ? pending.amount : -pending.amount
+          )}, ${format(parseISO(pending.date), "d MMM", { locale: ru })}) будет удалена безвозвратно.`}
+          onConfirm={() => onRemove(pending.id)}
+          onClose={() => setPendingId(null)}
+        />
+      )}
     </>
   );
 }

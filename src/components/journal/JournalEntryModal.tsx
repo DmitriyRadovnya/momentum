@@ -6,44 +6,51 @@ import { Modal } from "../ui/Modal";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
 import { MOODS } from "../../lib/journal";
 import { useAppDispatch } from "../../store/hooks";
-import { addJournalEntry, type JournalEntry } from "../../store/journal";
+import {
+  addJournalEntry,
+  updateJournalEntry,
+  type JournalEntry,
+} from "../../store/journal";
 import { MoodButton } from "./MoodButton";
 
 const DAY_FORMAT = "yyyy-MM-dd";
 
 type JournalEntryModalProps = {
   onClose: () => void;
+  entry?: JournalEntry;
 };
 
-export function JournalEntryModal({ onClose }: JournalEntryModalProps) {
+export function JournalEntryModal({ onClose, entry }: JournalEntryModalProps) {
   const dispatch = useAppDispatch();
 
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<JournalEntry["kind"]>("win");
-  const [text, setText] = useState("");
-  const [result, setResult] = useState("");
-  const [mood, setMood] = useState<JournalEntry["mood"]>("ok");
-  const [tags, setTags] = useState("");
+  const [title, setTitle] = useState(entry?.title ?? "");
+  const [kind, setKind] = useState<JournalEntry["kind"]>(entry?.kind ?? "win");
+  const [text, setText] = useState(entry?.text ?? "");
+  const [result, setResult] = useState(entry?.result ?? "");
+  const [mood, setMood] = useState<JournalEntry["mood"]>(entry?.mood ?? "ok");
+  const [tags, setTags] = useState(entry?.tags.join(", ") ?? "");
+  const [date, setDate] = useState(
+    () => entry?.date ?? format(new Date(), DAY_FORMAT)
+  );
 
-  const valid = title.trim() !== "" && text.trim() !== "";
+  const valid = title.trim() !== "" && text.trim() !== "" && date !== "";
 
   const save = () => {
     if (!valid) return;
-    dispatch(
-      addJournalEntry({
-        id: crypto.randomUUID(),
-        title: title.trim(),
-        kind,
-        text: text.trim(),
-        result: result.trim() || undefined,
-        mood,
-        tags: tags
-          .split(",")
-          .map((tag) => tag.trim().replace(/^#+/, ""))
-          .filter(Boolean),
-        date: format(new Date(), DAY_FORMAT),
-      })
-    );
+    const payload: JournalEntry = {
+      id: entry?.id ?? crypto.randomUUID(),
+      title: title.trim(),
+      kind,
+      text: text.trim(),
+      result: result.trim() || undefined,
+      mood,
+      tags: tags
+        .split(",")
+        .map((tag) => tag.trim().replace(/^#+/, ""))
+        .filter(Boolean),
+      date,
+    };
+    dispatch(entry ? updateJournalEntry(payload) : addJournalEntry(payload));
     onClose();
   };
 
@@ -51,7 +58,7 @@ export function JournalEntryModal({ onClose }: JournalEntryModalProps) {
     <Modal
       open
       onClose={onClose}
-      title="Новая запись"
+      title={entry ? "Редактирование записи" : "Новая запись"}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -129,6 +136,14 @@ export function JournalEntryModal({ onClose }: JournalEntryModalProps) {
           value={tags}
           onChange={(event) => setTags(event.target.value)}
           placeholder="спорт, работа — через запятую"
+        />
+        <TextField
+          label="Дата"
+          id="entry-date"
+          type="date"
+          required
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
         />
       </form>
     </Modal>
