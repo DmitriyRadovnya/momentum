@@ -1,5 +1,6 @@
 export {
   financeReducer,
+  hydrateTransactions,
   addTransaction,
   removeTransaction,
 } from "./financeSlice";

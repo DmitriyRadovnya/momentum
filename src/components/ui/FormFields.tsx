@@ -6,8 +6,9 @@ import type {
 } from "react";
 import { Search } from "lucide-react";
 
-const inputClass =
-  "h-10 w-full rounded-btn border border-line bg-surface px-3 text-sm outline-none transition-colors placeholder:text-muted focus:border-primary";
+const inputBaseClass =
+  "h-10 w-full rounded-btn border bg-surface px-3 text-sm outline-none transition-colors placeholder:text-muted";
+const inputClass = `${inputBaseClass} border-line focus:border-primary`;
 const labelClass = "mb-1.5 block text-[13px] text-muted";
 const textareaClass =
   "min-h-24 w-full resize-y rounded-btn border border-line bg-surface px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted focus:border-primary";
@@ -30,13 +31,40 @@ export function FieldLabel({ htmlFor, children }: FieldLabelProps) {
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   id: string;
+  error?: string;
+  hint?: string;
 };
 
-export function TextField({ label, id, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  id,
+  error,
+  hint,
+  className = "",
+  ...rest
+}: TextFieldProps) {
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <input id={id} className={inputClass} {...rest} />
+      <input
+        id={id}
+        {...rest}
+        className={`${inputBaseClass} ${
+          error ? "border-danger focus:border-danger" : "border-line focus:border-primary"
+        } ${className}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy ?? rest["aria-describedby"]}
+      />
+      {error ? (
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-danger">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

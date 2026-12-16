@@ -1,5 +1,4 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { seedHabits } from "./seed";
 
 export type Habit = {
   id: string;
@@ -15,13 +14,16 @@ type HabitsState = {
 };
 
 const initialState: HabitsState = {
-  habits: seedHabits(),
+  habits: [],
 };
 
 const habitsSlice = createSlice({
   name: "habits",
   initialState,
   reducers: {
+    hydrateHabits(state, action: PayloadAction<Habit[]>) {
+      state.habits = action.payload;
+    },
     addHabit(state, action: PayloadAction<Habit>) {
       state.habits.unshift(action.payload);
     },
@@ -46,5 +48,6 @@ const habitsSlice = createSlice({
   },
 });
 
-export const { addHabit, removeHabit, toggleHabitCheckin } = habitsSlice.actions;
+export const { hydrateHabits, addHabit, removeHabit, toggleHabitCheckin } =
+  habitsSlice.actions;
 export const habitsReducer = habitsSlice.reducer;

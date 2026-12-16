@@ -1,11 +1,30 @@
-import { Moon, Sun } from "lucide-react";
+import { useState } from "react";
+import { LogOut, Moon, Sun } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
+import { useToast } from "../components/ui/Toast";
 import { useTheme } from "../lib/theme";
+import { supabase } from "../lib/supabase";
+import { useAppSelector } from "../store/hooks";
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const toast = useToast();
+  const user = useAppSelector((state) => state.auth.user);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const signOut = async () => {
+    setSigningOut(true);
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Не удалось выйти — попробуйте ещё раз");
+      setSigningOut(false);
+      return;
+    }
+    toast.success("Вы вышли из аккаунта");
+    // редирект на /login произойдёт через RequireAuth после смены сессии
+  };
 
   const themeOptionClass = (active: boolean) =>
     `flex h-9 items-center gap-2 rounded-[10px] px-4 text-sm font-medium transition-colors ${
@@ -16,8 +35,18 @@ export function SettingsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Настройки"
-        subtitle="Тема, данные и о приложении"
+        subtitle="Аккаунт, тема, данные и о приложении"
       />
+
+      <Card title="Аккаунт">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">{user?.email ?? "Email не указан"}</p>
+          <Button variant="secondary" onClick={signOut} disabled={signingOut}>
+            <LogOut size={16} />
+            {signingOut ? "Выходим…" : "Выйти"}
+          </Button>
+        </div>
+      </Card>
 
       <Card title="Внешний вид" subtitle="Тема интерфейса">
         <div className="inline-flex rounded-btn border border-line p-1">
