@@ -42,6 +42,8 @@ export function RegisterForm() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
+      // ссылка подтверждения вернётся на тот origin, где зарегистрировались (localhost или прод)
+      options: { emailRedirectTo: window.location.origin + "/today" },
     });
     if (error) {
       const inline = mapAuthError(error.message);
