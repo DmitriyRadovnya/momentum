@@ -1,5 +1,4 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { seedEntries } from "./seed";
 
 export type JournalEntry = {
   id: string;
@@ -17,13 +16,16 @@ type JournalState = {
 };
 
 const initialState: JournalState = {
-  entries: seedEntries(),
+  entries: [],
 };
 
 const journalSlice = createSlice({
   name: "journal",
   initialState,
   reducers: {
+    hydrateJournalEntries(state, action: PayloadAction<JournalEntry[]>) {
+      state.entries = action.payload;
+    },
     addJournalEntry(state, action: PayloadAction<JournalEntry>) {
       state.entries.unshift(action.payload);
     },
@@ -37,6 +39,10 @@ const journalSlice = createSlice({
   },
 });
 
-export const { addJournalEntry, updateJournalEntry, removeJournalEntry } =
-  journalSlice.actions;
+export const {
+  hydrateJournalEntries,
+  addJournalEntry,
+  updateJournalEntry,
+  removeJournalEntry,
+} = journalSlice.actions;
 export const journalReducer = journalSlice.reducer;

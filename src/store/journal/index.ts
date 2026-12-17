@@ -1,5 +1,6 @@
 export {
   journalReducer,
+  hydrateJournalEntries,
   addJournalEntry,
   updateJournalEntry,
   removeJournalEntry,

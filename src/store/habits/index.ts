@@ -1,5 +1,6 @@
 export {
   habitsReducer,
+  hydrateHabits,
   addHabit,
   removeHabit,
   toggleHabitCheckin,

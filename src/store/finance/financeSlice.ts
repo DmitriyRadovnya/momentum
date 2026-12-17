@@ -1,5 +1,4 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { seedTransactions } from "./seed";
 
 export type Transaction = {
   id: string;
@@ -15,13 +14,16 @@ type FinanceState = {
 };
 
 const initialState: FinanceState = {
-  transactions: seedTransactions(),
+  transactions: [],
 };
 
 const financeSlice = createSlice({
   name: "finance",
   initialState,
   reducers: {
+    hydrateTransactions(state, action: PayloadAction<Transaction[]>) {
+      state.transactions = action.payload;
+    },
     addTransaction(state, action: PayloadAction<Transaction>) {
       state.transactions.unshift(action.payload);
     },
@@ -33,5 +35,6 @@ const financeSlice = createSlice({
   },
 });
 
-export const { addTransaction, removeTransaction } = financeSlice.actions;
+export const { hydrateTransactions, addTransaction, removeTransaction } =
+  financeSlice.actions;
 export const financeReducer = financeSlice.reducer;
